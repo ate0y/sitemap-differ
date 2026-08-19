@@ -1,0 +1,18 @@
+{
+  "name": "sitemap-differ",
+  "version": "0.1.0",
+  "description": "Diff two sitemap.xml files and report added and removed URLs.",
+  "type": "module",
+  "bin": {
+    "smdiff": "src/smdiff.ts"
+  },
+  "scripts": {
+    "check": "node --experimental-strip-types --check src/smdiff.ts && node --experimental-strip-types --check src/sitemap.ts",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "author": "Logan Bishop",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}
