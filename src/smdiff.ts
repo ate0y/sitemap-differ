@@ -5,6 +5,7 @@ import { diffSitemaps, type SitemapDiff } from './sitemap.ts';
 export interface CliOptions {
   oldPath?: string;
   newPath?: string;
+  json: boolean;
   failOnChange: boolean;
   help: boolean;
 }
@@ -14,19 +15,34 @@ export const USAGE = `Usage: smdiff [options] <old.xml> <new.xml>
 Compare the <loc> entries in two sitemap files.
 
 Options:
+  --json            print a JSON object instead of text
   --fail-on-change  exit 1 when URLs were added or removed
   --help            show this message
 `;
 
 export function parseArgs(argv: string[]): CliOptions {
-  const options: CliOptions = { failOnChange: false, help: false };
-  for (const arg of argv) {
-    if (arg === '--fail-on-change') options.failOnChange = true;
-    else if (arg === '--help' || arg === '-h') options.help = true;
-    else if (arg.startsWith('-')) throw new Error(`unknown option: ${arg}`);
-    else if (options.oldPath === undefined) options.oldPath = arg;
-    else if (options.newPath === undefined) options.newPath = arg;
-    else throw new Error(`unexpected argument: ${arg}`);
+  const options: CliOptions = {
+    json: false,
+    failOnChange: false,
+    help: false,
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--json') {
+      options.json = true;
+    } else if (arg === '--fail-on-change') {
+      options.failOnChange = true;
+    } else if (arg === '--help' || arg === '-h') {
+      options.help = true;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`unknown option: ${arg}`);
+    } else if (options.oldPath === undefined) {
+      options.oldPath = arg;
+    } else if (options.newPath === undefined) {
+      options.newPath = arg;
+    } else {
+      throw new Error(`unexpected argument: ${arg}`);
+    }
   }
   return options;
 }
@@ -38,6 +54,10 @@ export function formatText(oldPath: string, newPath: string, diff: SitemapDiff):
   for (const url of diff.removed) lines.push(`- ${url}`);
   lines.push(`Unchanged: ${diff.unchanged.length}`);
   return `${lines.join('\n')}\n`;
+}
+
+export function formatJson(oldPath: string, newPath: string, diff: SitemapDiff): string {
+  return `${JSON.stringify({ old: oldPath, new: newPath, ...diff }, null, 2)}\n`;
 }
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {
@@ -56,7 +76,10 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       readFile(options.newPath, 'utf8'),
     ]);
     const diff = diffSitemaps(oldXml, newXml);
-    process.stdout.write(formatText(options.oldPath, options.newPath, diff));
+    const output = options.json
+      ? formatJson(options.oldPath, options.newPath, diff)
+      : formatText(options.oldPath, options.newPath, diff);
+    process.stdout.write(output);
     if (options.failOnChange && (diff.added.length > 0 || diff.removed.length > 0)) {
       return 1;
     }
