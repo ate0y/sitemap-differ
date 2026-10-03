@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { diffSitemaps, extractLocUrls } from '../src/sitemap.ts';
+import { diffSitemaps, extractLocUrls, parseSitemap } from '../src/sitemap.ts';
 import { formatText, parseArgs } from '../src/smdiff.ts';
 
 test('extractLocUrls decodes entities and drops duplicates', () => {
@@ -21,13 +21,22 @@ test('diffSitemaps reports added, removed, and unchanged urls', () => {
   });
 });
 
+test('parseSitemap rejects non sitemap xml', () => {
+  assert.throws(() => parseSitemap('<html></html>', 'old.xml'), /old\.xml does not look like a sitemap/);
+});
+
 test('parseArgs collects positional paths and flags', () => {
-  assert.deepEqual(parseArgs(['--fail-on-change', 'old.xml', 'new.xml']), {
+  assert.deepEqual(parseArgs(['--json', 'old.xml', '--fail-on-change', 'new.xml']), {
     oldPath: 'old.xml',
     newPath: 'new.xml',
+    json: true,
     failOnChange: true,
     help: false,
   });
+});
+
+test('parseArgs rejects unknown flags', () => {
+  assert.throws(() => parseArgs(['--nope']), /unknown option: --nope/);
 });
 
 test('formatText lists added and removed urls', () => {
