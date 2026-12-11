@@ -21,6 +21,12 @@ test('diffSitemaps reports added, removed, and unchanged urls', () => {
   });
 });
 
+test('diffSitemaps accepts sitemapindex documents', () => {
+  const oldXml = `<sitemapindex><sitemap><loc>https://rpc-a.test/one.xml</loc></sitemap></sitemapindex>`;
+  const newXml = `<sitemapindex><sitemap><loc>https://rpc-a.test/one.xml</loc></sitemap><sitemap><loc>https://rpc-a.test/two.xml</loc></sitemap></sitemapindex>`;
+  assert.deepEqual(diffSitemaps(oldXml, newXml).added, ['https://rpc-a.test/two.xml']);
+});
+
 test('parseSitemap rejects non sitemap xml', () => {
   assert.throws(() => parseSitemap('<html></html>', 'old.xml'), /old\.xml does not look like a sitemap/);
 });
